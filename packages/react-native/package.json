@@ -1,0 +1,66 @@
+{
+  "name": "@nolmu/react-native",
+  "version": "0.1.0",
+  "description": "Nolmu deep links for Expo and React Native: open the right screen from a link, installed or not, with deferred links on Android and iOS.",
+  "keywords": [
+    "nolmu",
+    "expo",
+    "react-native",
+    "deep links",
+    "deep linking",
+    "universal links",
+    "app links",
+    "deferred deep linking",
+    "firebase dynamic links"
+  ],
+  "homepage": "https://docs.nolmu.com/docs/sdks/expo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nolmu/nolmu-js.git",
+    "directory": "packages/react-native"
+  },
+  "bugs": "https://github.com/nolmu/nolmu-js/issues",
+  "license": "MIT",
+  "author": "Nolmu <support@nolmu.com>",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./app.plugin.js": "./app.plugin.js",
+    "./plugin": "./plugin/withNolmu.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "plugin",
+    "app.plugin.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": ">=1.17.0",
+    "expo-application": ">=5.0.0",
+    "expo-clipboard": ">=5.0.0",
+    "react": ">=18.0.0",
+    "react-native": ">=0.72.0"
+  },
+  "devDependencies": {
+    "@expo/config-types": "^58.0.3",
+    "@react-native-async-storage/async-storage": "^3.1.1",
+    "@types/react": "^19.3.3",
+    "expo-application": "^58.1.2",
+    "expo-clipboard": "^58.0.4",
+    "react": "^19.3.1",
+    "react-native": "^0.89.0"
+  }
+}
