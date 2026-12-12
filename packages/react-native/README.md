@@ -99,7 +99,7 @@ button isn't available (Android, iOS before 16), so show your own "continue" but
 
 | Call | Does |
 | --- | --- |
-| `createNolmu({ subdomain, timeout?, storage? })` | The client. `storage` defaults to AsyncStorage. |
+| `createNolmu({ subdomain, domains?, timeout?, storage? })` | The client. `domains`: the app's own domains from the Nolmu dashboard, like `["links.brewbird.app"]`. `storage` defaults to AsyncStorage. |
 | `nolmu.redirectSystemPath` | For Expo Router's `+native-intent.tsx`. |
 | `nolmu.subscribe(listener)` / `useNolmuLinks(nolmu, listener)` | Every resolved link, including the launch link. |
 | `nolmu.checkDeferredLink()` | `{ type: "found", link }`, `{ type: "needs-paste" }` or `{ type: "none" }`. |

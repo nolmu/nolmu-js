@@ -21,13 +21,15 @@ export interface NolmuHost {
 export interface NolmuOptions {
   /** Your app's Nolmu subdomain: `brewbird` for brewbird.nolmu.link. */
   subdomain: string;
+  /** Your app's own domains set up in the Nolmu dashboard, like `["links.brewbird.app"]`, so links on them are handled too. */
+  domains?: string[];
   /** Milliseconds to wait for Nolmu when resolving a link. Default 5000. */
   timeout?: number;
 }
 
 export interface Nolmu {
   readonly subdomain: string;
-  /** Whether `url` is a link for this app, on nolmu.link or nlmu.link. */
+  /** Whether `url` is a link for this app: on nolmu.link, nlmu.link or one of `domains`. */
   isNolmuLink(url: string): boolean;
   /**
    * The screen `url` opens, or null when it isn't this app's link, is unknown or turned off, or the network
@@ -63,6 +65,7 @@ export function createNolmuWith(host: NolmuHost, options: NolmuOptions): Nolmu {
   const subdomain = options.subdomain.toLowerCase().trim();
   if (!/^[a-z0-9-]{3,40}$/.test(subdomain))
     throw new Error(`"${options.subdomain}" isn't a Nolmu subdomain: use the part before .nolmu.link, such as "brewbird".`);
+  const domains = new Set((options.domains ?? []).map((d) => d.toLowerCase().trim()));
   const timeout = options.timeout ?? 5000;
   const listeners = new Set<(link: NolmuLink) => void>();
   let urlSubscription: (() => void) | null = null;
@@ -78,7 +81,15 @@ export function createNolmuWith(host: NolmuHost, options: NolmuOptions): Nolmu {
     }
   };
 
-  const isNolmuLink = (url: string) => nolmuSubdomain(url) === subdomain;
+  const onOwnDomain = (url: string) => {
+    try {
+      const u = new URL(url);
+      return u.protocol === "https:" && domains.has(u.hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  };
+  const isNolmuLink = (url: string) => nolmuSubdomain(url) === subdomain || onOwnDomain(url);
 
   async function resolve(url: string, source: NolmuLinkSource = "app-link"): Promise<NolmuLink | null> {
     if (!isNolmuLink(url)) return null;
@@ -88,7 +99,8 @@ export function createNolmuWith(host: NolmuHost, options: NolmuOptions): Nolmu {
     } catch {
       return null;
     }
-    u.hostname = `${subdomain}.nolmu.link`; // the Resolve API lives on nolmu.link, also for nlmu.link links
+    // the Resolve API lives on nolmu.link: links on nlmu.link and on the app's own domains resolve as the same path there
+    u.hostname = `${subdomain}.nolmu.link`;
     const endpoint = `https://${subdomain}.nolmu.link/v1/resolve?url=${encodeURIComponent(u.toString())}`;
     // a plain timer: AbortSignal.timeout isn't available on every React Native engine
     const abort = new AbortController();

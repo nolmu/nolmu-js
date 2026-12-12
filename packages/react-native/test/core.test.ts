@@ -73,6 +73,19 @@ describe("client", () => {
     );
   });
 
+  it("handles links on the app's own domains through its nolmu.link address", async () => {
+    const { h, fetch } = host();
+    const nolmu = createNolmuWith(h, { subdomain: "brewbird", domains: ["Links.Brewbird.App"] });
+    expect(nolmu.isNolmuLink("https://links.brewbird.app/winter")).toBe(true);
+    expect(nolmu.isNolmuLink("http://links.brewbird.app/winter")).toBe(false);
+    expect(nolmu.isNolmuLink("https://evil.app/winter")).toBe(false);
+    const link = await nolmu.resolve("https://links.brewbird.app/winter?src=qr");
+    expect(link).toMatchObject({ appPath: "offers/winter" });
+    expect(String(fetch.mock.calls[0]![0])).toBe(
+      "https://brewbird.nolmu.link/v1/resolve?url=https%3A%2F%2Fbrewbird.nolmu.link%2Fwinter%3Fsrc%3Dqr",
+    );
+  });
+
   it("ignores other apps' links and never throws on failures", async () => {
     const { h, fetch } = host({ fetch: (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch });
     const nolmu = createNolmuWith(h, { subdomain: "brewbird" });
