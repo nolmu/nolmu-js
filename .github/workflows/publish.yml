@@ -1,0 +1,53 @@
+# Publishes one package to npm when its release tag is pushed:
+#   git tag api-v0.1.1 && git push origin api-v0.1.1                    -> @nolmu/api
+#   git tag react-native-v0.1.1 && git push origin react-native-v0.1.1  -> @nolmu/react-native
+# No npm token: npm trusted publishing (OIDC). Each package lists this repository and publish.yml as its
+# trusted publisher on npmjs.com. The tag's version must match the package's package.json.
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'api-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'react-native-v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+  id-token: write # OIDC token for npm trusted publishing (and provenance)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false # no caches in release builds
+
+      - name: Pick the package from the tag
+        id: pkg
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in
+            api-v*) dir=packages/api; version="${tag#api-v}" ;;
+            react-native-v*) dir=packages/react-native; version="${tag#react-native-v}" ;;
+            *) echo "Unknown tag $tag"; exit 1 ;;
+          esac
+          actual=$(node -p "require('./$dir/package.json').version")
+          if [ "$actual" != "$version" ]; then
+            echo "Tag says $version but $dir/package.json says $actual"; exit 1
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Publish
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        run: npm publish --access public
