@@ -1,13 +1,20 @@
 # @nolmu/react-native
 
-Deep links for Expo and React Native apps with [Nolmu](https://nolmu.com). A link such as
-`https://brewbird.nolmu.link/winter` opens the right screen in your app, installed or not.
+Deep links for Expo and React Native apps, from [Nolmu](https://nolmu.com). A link such as
+`https://brewbird.nolmu.link/winter` opens the screen it points to, whether the app is installed or not.
 
 - Receives Nolmu links on iOS (Universal Links) and Android (App Links).
-- Resolves each link to the screen it opens and its parameters.
-- Deferred links: Google Play's Install Referrer on Android, and Apple's system paste button on iOS
-  (no "Allow Paste" prompt, no fingerprinting).
-- An Expo config plugin that registers your Nolmu domains.
+- Turns each link into the screen it opens and its parameters, ready for Expo Router or React Navigation.
+- Deferred links: when someone installs the app from a link, the first launch opens that link. Android
+  uses Google Play's Install Referrer. iOS uses Apple's system paste button, which shows no "Allow Paste"
+  prompt. Neither uses fingerprinting.
+- An Expo config plugin that registers your Nolmu domains for both platforms.
+
+Nolmu replaces Firebase Dynamic Links, which Google shut down in August 2025. The free plan covers 2 apps
+and 25,000 clicks a month, and paid plans start at $9 a month for every app you ship.
+
+**Status:** 0.1.0, the first public release, checked with an Expo example app (prebuild and Metro bundles
+for iOS and Android). The API may still change before 1.0.
 
 Full guide: https://docs.nolmu.com/docs/sdks/expo
 
@@ -107,10 +114,30 @@ button isn't available (Android, iOS before 16), so show your own "continue" but
 | `nolmu.handlePastedText(text)` | Resolve pasted text and deliver it to listeners. |
 | `<NolmuPasteButton nolmu onLink onNoLink />` | Apple's system paste button (iOS 16+). |
 
-Link parameters come partly from the shared link, which anyone can edit: check them before acting on them.
+Link parameters come partly from the shared link, and anyone can edit a URL, so check them before you act
+on them.
 
 Requirements: Expo SDK 50 or later (or React Native 0.72+ with Expo modules), iOS 15, Android API 24.
 
+## What it doesn't do
+
+The SDK opens links and finds the link behind a new install. It doesn't create links: use the dashboard,
+or [`@nolmu/api`](https://www.npmjs.com/package/@nolmu/api) from your server. It collects no analytics,
+advertising IDs or device fingerprints; Nolmu counts clicks on its own servers.
+
+## Support and security
+
+Questions and bugs: [GitHub issues](https://github.com/nolmu/nolmu-js/issues) or support@nolmu.com.
+Report security problems privately to support@nolmu.com (see https://nolmu.com/security).
+
 ## License
 
-MIT
+Released under the [MIT License](https://github.com/nolmu/nolmu-js/blob/main/packages/react-native/LICENSE).
+Copyright (c) 2026 Tahir Alvi (Nolmu).
+
+You can use, change and ship this package in free and commercial apps. If you share the source or a
+modified copy, keep the copyright notice and the license text with it. The software comes with no
+warranty.
+
+The license covers this code only. It gives no rights to the Nolmu name or logo, and the Nolmu service it
+connects to is covered by the [Terms of Service](https://nolmu.com/terms).

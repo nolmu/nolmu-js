@@ -38,7 +38,8 @@
     "plugin",
     "app.plugin.js",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "sideEffects": false,
   "scripts": {

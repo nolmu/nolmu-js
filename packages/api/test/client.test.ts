@@ -122,6 +122,41 @@ describe("Nolmu client", () => {
     expect(calls[0]!.url).toBe("https://api.nolmu.com/v1/analytics?days=7");
   });
 
+  it("refuses an endpoint path that could send the key to another host", async () => {
+    const { fetch, calls } = fakeFetch(json(link));
+    const nolmu = new Nolmu({ apiKey: KEY, fetch });
+    await expect(nolmu.request("GET", "@evil.example/v1/links")).rejects.toThrow(/must start with "\/"/);
+    await expect(nolmu.request("GET", ".evil.example/v1/links")).rejects.toThrow(/must start with "\/"/);
+    await expect(nolmu.request("GET", "")).rejects.toThrow(/must start with "\/"/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("keeps slash-prefixed paths on the configured host", async () => {
+    const { fetch, calls } = fakeFetch(json(link), json(link));
+    const nolmu = new Nolmu({ apiKey: KEY, fetch, baseUrl: "https://proxy.example/nolmu/" });
+    await nolmu.request("GET", "//evil.example/v1/links");
+    await nolmu.links.get("winter");
+    expect(calls.map((c) => new URL(c.url).origin)).toEqual(["https://proxy.example", "https://proxy.example"]);
+    expect(calls[1]!.url).toBe("https://proxy.example/nolmu/v1/links/winter");
+  });
+
+  it("rejects a baseUrl that isn't a plain http or https URL", () => {
+    const { fetch } = fakeFetch();
+    expect(() => new Nolmu({ apiKey: KEY, fetch, baseUrl: "api.nolmu.com" })).toThrow(/full URL/);
+    expect(() => new Nolmu({ apiKey: KEY, fetch, baseUrl: "ftp://api.nolmu.com" })).toThrow(/http or https/);
+    expect(() => new Nolmu({ apiKey: KEY, fetch, baseUrl: "https://user:pw@api.nolmu.com" })).toThrow(/http or https/);
+  });
+
+  it("does not follow redirects, so the key never leaves the configured host", async () => {
+    const redirect = new Response("moved", { status: 302, headers: { location: "https://evil.example/" } });
+    const { fetch, calls } = fakeFetch(redirect);
+    const nolmu = new Nolmu({ apiKey: KEY, fetch });
+    await expect(nolmu.app.get()).rejects.toMatchObject({ status: 302, code: "network_error" });
+    expect(redirect.bodyUsed).toBe(true); // body cancelled so the connection is freed
+    expect(calls).toHaveLength(1);
+    expect(fetch).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ redirect: "manual" }));
+  });
+
   it("refuses to run in a web page", () => {
     vi.stubGlobal("window", {});
     vi.stubGlobal("document", {});

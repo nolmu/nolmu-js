@@ -86,6 +86,7 @@ export class Nolmu {
 
   private readonly apiKey: string;
   private readonly baseUrl: string;
+  private readonly baseOrigin: string;
   private readonly timeout: number;
   private readonly maxRetries: number;
   private readonly fetchImpl: typeof fetch;
@@ -103,7 +104,16 @@ export class Nolmu {
     const f = options.fetch ?? globalThis.fetch;
     if (!f) throw new Error("No fetch available. Use Node 18 or later, or pass options.fetch.");
     this.apiKey = apiKey;
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    let base: URL;
+    try {
+      base = new URL(options.baseUrl ?? DEFAULT_BASE_URL);
+    } catch {
+      throw new Error("baseUrl must be a full URL, such as https://api.nolmu.com.");
+    }
+    if ((base.protocol !== "https:" && base.protocol !== "http:") || base.username || base.password || base.search || base.hash)
+      throw new Error("baseUrl must be an http or https URL with no user name, password, query or fragment.");
+    this.baseOrigin = base.origin;
+    this.baseUrl = (base.origin + base.pathname).replace(/\/+$/, "");
     this.timeout = options.timeout ?? 30_000;
     this.maxRetries = options.maxRetries ?? 2;
     this.fetchImpl = f.bind(globalThis);
@@ -114,7 +124,12 @@ export class Nolmu {
 
   /** Sends one request. Used by the resources; exposed for endpoints this version doesn't wrap yet. */
   async request<T>(method: Method, path: string, opts: { query?: Record<string, string | number | undefined>; body?: unknown } = {}): Promise<T> {
+    // the API key goes only to the configured host: a path must start with "/" so it can't change the host
+    if (typeof path !== "string" || !path.startsWith("/"))
+      throw new TypeError(`An endpoint path must start with "/", such as "/v1/links". Got ${JSON.stringify(path)}.`);
     const url = new URL(this.baseUrl + path);
+    if (url.origin !== this.baseOrigin)
+      throw new Error(`Refusing to send the API key to ${url.origin}: requests go only to ${this.baseOrigin}.`);
     for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) url.searchParams.set(k, String(v));
     const headers: Record<string, string> = {
       authorization: `Bearer ${this.apiKey}`,
@@ -133,6 +148,8 @@ export class Nolmu {
           headers,
           body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
           signal: AbortSignal.timeout(this.timeout),
+          // never follow a redirect: it could carry the API key to another host
+          redirect: "manual",
         });
       } catch (err) {
         const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
@@ -146,6 +163,16 @@ export class Nolmu {
           continue;
         }
         throw e;
+      }
+
+      if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+        // free the connection without waiting: cancelling a cloned body can stay pending; an opaque redirect has no body
+        void res.body?.cancel().catch(() => {});
+        throw new NolmuError({
+          status: res.status,
+          code: "network_error",
+          message: `Nolmu answered with a redirect (${res.status}), which the client doesn't follow so the API key stays on ${this.baseOrigin}. Check baseUrl.`,
+        });
       }
 
       if (res.ok) {
