@@ -10,11 +10,10 @@ Deep links for Expo and React Native apps, from [Nolmu](https://nolmu.com). A li
   prompt. Neither uses fingerprinting.
 - An Expo config plugin that registers your Nolmu domains for both platforms.
 
-Nolmu replaces Firebase Dynamic Links, which Google shut down in August 2025. The free plan covers 2 apps
+Nolmu replaces Firebase Dynamic Links, which Google shuts down on 11 January 2027. The free plan covers 2 apps
 and 25,000 clicks a month, and paid plans start at $9 a month for every app you ship.
 
-**Status:** 0.1.0, the first public release, checked with an Expo example app (prebuild and Metro bundles
-for iOS and Android). The API may still change before 1.0.
+**Status:** 0.2.0, checked with an Expo example app (prebuild and Metro bundles for iOS and Android). The API may still change before 1.0.
 
 Full guide: https://docs.nolmu.com/docs/sdks/expo
 
@@ -84,19 +83,22 @@ function LinkHandler() {
 Call `checkDeferredLink` once on startup. Only the first launch after install can find a link.
 
 ```tsx
-import { NolmuPasteButton } from "@nolmu/react-native";
+import { NolmuPasteScreen } from "@nolmu/react-native";
 
 const result = await nolmu.checkDeferredLink();
 if (result.type === "found") router.replace(result.link.location); // Android: from the Install Referrer
-if (result.type === "needs-paste") router.replace("/continue");    // iOS: show the paste button
+if (result.type === "needs-paste") router.replace("/continue");    // iOS: show the paste screen
 
-// app/continue.tsx
-<NolmuPasteButton
+// app/continue.tsx: the ready-made screen; every text and color can be changed
+<NolmuPasteScreen
   nolmu={nolmu}
   onLink={(link) => router.replace(link.location)}
-  onNoLink={() => router.replace("/")}
+  onSkip={() => router.replace("/")}
+  title="Your invite is waiting"
 />
 ```
+
+To build your own screen instead, put `NolmuPasteButton` (Apple's system paste button) in it.
 
 On iOS, Nolmu's page copies the link before sending people to the App Store. Apple's system paste button
 hands it over with one tap and no permission prompt. `NolmuPasteButton` renders nothing where that
@@ -112,6 +114,7 @@ button isn't available (Android, iOS before 16), so show your own "continue" but
 | `nolmu.checkDeferredLink()` | `{ type: "found", link }`, `{ type: "needs-paste" }` or `{ type: "none" }`. |
 | `nolmu.resolve(url)` | Resolve any link yourself; `null` when it isn't yours, is unknown or offline. Never throws. |
 | `nolmu.handlePastedText(text)` | Resolve pasted text and deliver it to listeners. |
+| `<NolmuPasteScreen nolmu onLink onSkip />` | A ready-made full paste screen: `title`, `message`, `skipLabel`, `header`, `backgroundColor`, `textColor`, `buttonProps`, styles. |
 | `<NolmuPasteButton nolmu onLink onNoLink />` | Apple's system paste button (iOS 16+). |
 
 Link parameters come partly from the shared link, and anyone can edit a URL, so check them before you act

@@ -1,6 +1,6 @@
 {
   "name": "@nolmu/react-native",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Nolmu deep links for Expo and React Native: open the right screen from a link, installed or not, with deferred links on Android and iOS.",
   "keywords": [
     "nolmu",

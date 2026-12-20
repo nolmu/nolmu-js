@@ -101,7 +101,11 @@ export function createNolmuWith(host: NolmuHost, options: NolmuOptions): Nolmu {
     }
     // the Resolve API lives on nolmu.link: links on nlmu.link and on the app's own domains resolve as the same path there
     u.hostname = `${subdomain}.nolmu.link`;
-    const endpoint = `https://${subdomain}.nolmu.link/v1/resolve?url=${encodeURIComponent(u.toString())}`;
+    // source and platform let Nolmu count the app open once (deferred links were counted on the page) and by device
+    const platform = host.os === "ios" || host.os === "android" ? host.os : "other";
+    const endpoint =
+      `https://${subdomain}.nolmu.link/v1/resolve?url=${encodeURIComponent(u.toString())}` +
+      `&source=${source.replace("-", "_")}&platform=${platform}`;
     // a plain timer: AbortSignal.timeout isn't available on every React Native engine
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), timeout);

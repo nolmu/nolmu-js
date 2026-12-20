@@ -10,6 +10,7 @@ export type { Nolmu, NolmuOptions } from "./core";
 export type { DeferredLinkResult, NolmuLink, NolmuLinkSource, NolmuStorage } from "./types";
 export { linkFromInstallReferrer, linkFromPastedText, nolmuSubdomain } from "./links";
 export { NolmuPasteButton, type NolmuPasteButtonProps } from "./paste-button";
+export { NolmuPasteScreen, type NolmuPasteScreenProps } from "./paste-screen";
 export { useNolmuLinks } from "./hooks";
 
 /**

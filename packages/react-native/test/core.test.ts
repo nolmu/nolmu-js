@@ -69,7 +69,7 @@ describe("client", () => {
     const link = await nolmu.resolve("https://brewbird.nlmu.link/winter?src=qr");
     expect(link).toMatchObject({ appPath: "offers/winter", location: "/offers/winter?campaign=winter", source: "app-link" });
     expect(String(fetch.mock.calls[0]![0])).toBe(
-      "https://brewbird.nolmu.link/v1/resolve?url=https%3A%2F%2Fbrewbird.nolmu.link%2Fwinter%3Fsrc%3Dqr",
+      "https://brewbird.nolmu.link/v1/resolve?url=https%3A%2F%2Fbrewbird.nolmu.link%2Fwinter%3Fsrc%3Dqr&source=app_link&platform=ios",
     );
   });
 
@@ -82,7 +82,7 @@ describe("client", () => {
     const link = await nolmu.resolve("https://links.brewbird.app/winter?src=qr");
     expect(link).toMatchObject({ appPath: "offers/winter" });
     expect(String(fetch.mock.calls[0]![0])).toBe(
-      "https://brewbird.nolmu.link/v1/resolve?url=https%3A%2F%2Fbrewbird.nolmu.link%2Fwinter%3Fsrc%3Dqr",
+      "https://brewbird.nolmu.link/v1/resolve?url=https%3A%2F%2Fbrewbird.nolmu.link%2Fwinter%3Fsrc%3Dqr&source=app_link&platform=ios",
     );
   });
 
