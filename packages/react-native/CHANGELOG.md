@@ -1,3 +1,8 @@
+## 0.2.1
+
+- A lookup that fails to connect is sent once more. A connection left over from before the app was in the
+  background can be dead, and the link then opened the home screen although the phone was online.
+
 ## 0.2.0
 
 - `NolmuPasteScreen`: a ready-made full screen for the iOS fresh-install step (title, message, Apple's Paste

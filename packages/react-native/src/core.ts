@@ -110,7 +110,12 @@ export function createNolmuWith(host: NolmuHost, options: NolmuOptions): Nolmu {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), timeout);
     try {
-      const res = await host.fetch(endpoint, { signal: abort.signal, headers: { accept: "application/json" } });
+      const get = () => host.fetch(endpoint, { signal: abort.signal, headers: { accept: "application/json" } });
+      // a connection kept from before the app was in the background can be dead: send a failed request once more
+      const res = await get().catch((e) => {
+        if (abort.signal.aborted) throw e;
+        return get();
+      });
       if (res.status !== 200) return null;
       const body = (await res.json()) as { link?: unknown; app_path?: unknown; params?: unknown };
       if (typeof body.link !== "string" || typeof body.app_path !== "string" || !body.params || typeof body.params !== "object")

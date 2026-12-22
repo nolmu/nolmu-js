@@ -23,7 +23,7 @@ export default function App() {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>LAST NOLMU LINK</Text>
-      <Text style={styles.value}>{link ? link.location : "None yet. Open https://sdk-example.nolmu.link/hello"}</Text>
+      <Text style={styles.value}>{link ? link.location : "None yet. Open https://sdk-example.nolmu.link/winter"}</Text>
       {link && <Text style={styles.meta}>from {link.source}: {link.link}</Text>}
       {needsPaste && (
         <NolmuPasteButton

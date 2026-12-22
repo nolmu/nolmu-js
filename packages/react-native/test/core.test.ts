@@ -94,6 +94,23 @@ describe("client", () => {
     void fetch;
   });
 
+  it("sends a request that failed once more, but not after an answer or a timeout", async () => {
+    const link = "https://brewbird.nolmu.link/winter";
+    const ok = vi.fn(async () => new Response(JSON.stringify(RESOLVED), { status: 200 }));
+    ok.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const resolved = await createNolmuWith(host({ fetch: ok as unknown as typeof fetch }).h, { subdomain: "brewbird" }).resolve(link);
+    expect(resolved?.appPath).toBe("offers/winter");
+    expect(ok).toHaveBeenCalledTimes(2);
+
+    const gone = vi.fn(async () => new Response("{}", { status: 404 }));
+    await createNolmuWith(host({ fetch: gone as unknown as typeof fetch }).h, { subdomain: "brewbird" }).resolve(link);
+    expect(gone).toHaveBeenCalledTimes(1);
+
+    const slow = vi.fn((_: unknown, init: RequestInit) => new Promise((_r, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted")))));
+    expect(await createNolmuWith(host({ fetch: slow as unknown as typeof fetch }).h, { subdomain: "brewbird", timeout: 20 }).resolve(link)).toBeNull();
+    expect(slow).toHaveBeenCalledTimes(1);
+  });
+
   it("returns null for a 404 from the Resolve API", async () => {
     const { h } = host({ fetch: (async () => new Response('{"error":"not_found"}', { status: 404 })) as unknown as typeof fetch });
     expect(await createNolmuWith(h, { subdomain: "brewbird" }).resolve("https://brewbird.nolmu.link/gone")).toBeNull();
